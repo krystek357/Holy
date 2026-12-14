@@ -1,4 +1,10 @@
 import ctypes
+
+try:
+    ctypes.windll.user32.SetProcessDPIAware()
+except Exception:
+    pass
+
 import os
 import sys
 import tkinter as tk
@@ -8,20 +14,16 @@ from comtypes import CLSCTX_ALL
 from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
 
 try:
+    import pygame
+    MA_PYGAME = True
+except ImportError:
+    MA_PYGAME = False
+
+try:
     import keyboard
     MA_KEYBOARD = True
 except ImportError:
     MA_KEYBOARD = False
-
-
-def wlacz_pelna_rozdzielczosc_dpi():
-    try:
-        ctypes.windll.shcore.SetProcessDpiAwareness(2)
-    except Exception:
-        try:
-            ctypes.windll.user32.SetProcessDPIAware()
-        except Exception:
-            pass
 
 
 def pobierz_sciezke(nazwa_pliku):
@@ -52,6 +54,17 @@ def mci_komenda(komenda):
 
 
 def wlacz_dzwiek(sciezka_audio):
+    if MA_PYGAME:
+        try:
+            pygame.mixer.pre_init(44100, -16, 2, 2048)
+            pygame.mixer.init()
+            pygame.mixer.music.load(sciezka_audio)
+            pygame.mixer.music.set_volume(1.0)
+            pygame.mixer.music.play(-1)
+            return
+        except Exception:
+            pass
+
     try:
         mci_komenda("close dzwiek_prank")
         mci_komenda(f'open "{sciezka_audio}" type mpegvideo alias dzwiek_prank')
@@ -62,6 +75,14 @@ def wlacz_dzwiek(sciezka_audio):
 
 
 def pilnuj_petli_dzwieku():
+    if MA_PYGAME:
+        try:
+            if pygame.mixer.get_init() and not pygame.mixer.music.get_busy():
+                pygame.mixer.music.play(-1)
+            return
+        except Exception:
+            pass
+
     try:
         status = mci_komenda("status dzwiek_prank mode")
         if status == "stopped":
@@ -86,11 +107,11 @@ def zablokuj_klawisze():
 
 
 def pokaz_obrazek_pelny_ekran(sciezka_obrazka):
-    wlacz_pelna_rozdzielczosc_dpi()
-
     root = tk.Tk()
-    szerokosc_ekranu = ctypes.windll.user32.GetSystemMetrics(0)
-    wysokosc_ekranu = ctypes.windll.user32.GetSystemMetrics(1)
+    root.update_idletasks()
+
+    szerokosc_ekranu = root.winfo_screenwidth()
+    wysokosc_ekranu = root.winfo_screenheight()
 
     root.overrideredirect(True)
     root.geometry(f"{szerokosc_ekranu}x{wysokosc_ekranu}+0+0")
