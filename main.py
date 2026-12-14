@@ -14,6 +14,16 @@ except ImportError:
     MA_KEYBOARD = False
 
 
+def wlacz_pelna_rozdzielczosc_dpi():
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except Exception:
+        try:
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass
+
+
 def pobierz_sciezke(nazwa_pliku):
     if hasattr(sys, "_MEIPASS"):
         return os.path.join(sys._MEIPASS, nazwa_pliku)
@@ -76,23 +86,25 @@ def zablokuj_klawisze():
 
 
 def pokaz_obrazek_pelny_ekran(sciezka_obrazka):
+    wlacz_pelna_rozdzielczosc_dpi()
+
     root = tk.Tk()
+    szerokosc_ekranu = ctypes.windll.user32.GetSystemMetrics(0)
+    wysokosc_ekranu = ctypes.windll.user32.GetSystemMetrics(1)
+
+    root.overrideredirect(True)
+    root.geometry(f"{szerokosc_ekranu}x{wysokosc_ekranu}+0+0")
     root.attributes("-fullscreen", True)
     root.attributes("-topmost", True)
-    root.overrideredirect(True)
     root.configure(background="black")
     root.config(cursor="none")
 
-    szerokosc_ekranu = root.winfo_screenwidth()
-    wysokosc_ekranu = root.winfo_screenheight()
-    root.geometry(f"{szerokosc_ekranu}x{wysokosc_ekranu}+0+0")
-
-    obraz = Image.open(sciezka_obrazka)
+    obraz = Image.open(sciezka_obrazka).convert("RGB")
     obraz = obraz.resize((szerokosc_ekranu, wysokosc_ekranu), Image.Resampling.LANCZOS)
     zdjecie_tk = ImageTk.PhotoImage(obraz)
 
-    etykieta = tk.Label(root, image=zdjecie_tk, bg="black", borderwidth=0)
-    etykieta.pack(fill=tk.BOTH, expand=True)
+    etykieta = tk.Label(root, image=zdjecie_tk, bg="black", borderwidth=0, highlightthickness=0)
+    etykieta.place(x=0, y=0, width=szerokosc_ekranu, height=wysokosc_ekranu)
 
     root.protocol("WM_DELETE_WINDOW", lambda: None)
 
