@@ -1,9 +1,12 @@
 import ctypes
 
 try:
-    ctypes.windll.user32.SetProcessDPIAware()
+    ctypes.windll.shcore.SetProcessDpiAwareness(2)
 except Exception:
-    pass
+    try:
+        ctypes.windll.user32.SetProcessDPIAware()
+    except Exception:
+        pass
 
 import os
 import sys
@@ -106,30 +109,53 @@ def zablokuj_klawisze():
             pass
 
 
+def wymus_pozycje_okna(root, szerokosc, wysokosc):
+    try:
+        hwnd = ctypes.windll.user32.GetParent(root.winfo_id())
+        if not hwnd:
+            hwnd = root.winfo_id()
+        # HWND_TOPMOST = -1, SWP_SHOWWINDOW = 0x0040
+        ctypes.windll.user32.SetWindowPos(hwnd, -1, 0, 0, szerokosc, wysokosc, 0x0040)
+    except Exception:
+        pass
+
+
 def pokaz_obrazek_pelny_ekran(sciezka_obrazka):
     root = tk.Tk()
-    root.update_idletasks()
 
-    szerokosc_ekranu = root.winfo_screenwidth()
-    wysokosc_ekranu = root.winfo_screenheight()
+    szerokosc_ekranu = ctypes.windll.user32.GetSystemMetrics(0)
+    wysokosc_ekranu = ctypes.windll.user32.GetSystemMetrics(1)
 
     root.overrideredirect(True)
     root.geometry(f"{szerokosc_ekranu}x{wysokosc_ekranu}+0+0")
     root.attributes("-topmost", True)
-    root.configure(background="black")
+    root.configure(background="black", bd=0, highlightthickness=0)
     root.config(cursor="none")
 
     obraz = Image.open(sciezka_obrazka).convert("RGB")
     obraz = obraz.resize((szerokosc_ekranu, wysokosc_ekranu), Image.Resampling.LANCZOS)
     zdjecie_tk = ImageTk.PhotoImage(obraz)
 
-    etykieta = tk.Label(root, image=zdjecie_tk, bg="black", borderwidth=0, highlightthickness=0)
-    etykieta.place(x=0, y=0, width=szerokosc_ekranu, height=wysokosc_ekranu)
+    plotno = tk.Canvas(
+        root,
+        width=szerokosc_ekranu,
+        height=wysokosc_ekranu,
+        bg="black",
+        bd=0,
+        highlightthickness=0
+    )
+    plotno.place(x=0, y=0, width=szerokosc_ekranu, height=wysokosc_ekranu)
+    plotno.create_image(0, 0, anchor="nw", image=zdjecie_tk)
+    plotno.image = zdjecie_tk
+
+    root.update_idletasks()
+    wymus_pozycje_okna(root, szerokosc_ekranu, wysokosc_ekranu)
 
     root.protocol("WM_DELETE_WINDOW", lambda: None)
 
     def utrzymuj_blokade():
         root.attributes("-topmost", True)
+        wymus_pozycje_okna(root, szerokosc_ekranu, wysokosc_ekranu)
         root.lift()
         root.focus_force()
         try:
