@@ -94,7 +94,6 @@ def pokaz_obrazek_pelny_ekran(sciezka_obrazka):
 
     root.overrideredirect(True)
     root.geometry(f"{szerokosc_ekranu}x{wysokosc_ekranu}+0+0")
-    root.attributes("-fullscreen", True)
     root.attributes("-topmost", True)
     root.configure(background="black")
     root.config(cursor="none")
